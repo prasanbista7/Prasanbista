@@ -1,11 +1,88 @@
-def listSum(numbers):
-2	  if not numbers:
-3	    return 0
-4	  else:
-5	    (f, rest) = numbers
-6	    return f + listSum(rest)
-7	
-8	myList = (1, (2, (3, None)))
-9	total = listSum(myname)
+from dataclasses import dataclass
+from typing import List, Dict
+import datetime
 
-def listSum(numbers):
+@dataclass
+class Transaction:
+    transaction_id: str
+    user_id: str
+    amount: float
+    currency: str
+    timestamp: datetime.datetime
+    merchant: str
+    country: str
+    payment_method: str
+    device_id: str
+
+
+@dataclass
+class FraudResult:
+    transaction_id: str
+    is_fraud: bool
+    risk_score: float
+    reasons: List[str]
+
+
+# -----------------------------
+# Rule Engine (Basic)
+# -----------------------------
+
+class RuleBasedFraudDetector:
+    def __init__(self, config: Dict):
+        self.config = config
+
+    def evaluate(self, tx: Transaction) -> FraudResult:
+        reasons = []
+        risk_score = 0.0
+
+        # Rule 1: High amount
+        if tx.amount > self.config.get("max_amount", 100000):
+            risk_score += 40
+            reasons.append("Amount exceeds threshold")
+
+        # Rule 2: High-risk country
+        if tx.country in self.config.get("high_risk_countries", []):
+            risk_score += 30
+            reasons.append("High-risk country")
+
+        # Rule 3: Suspicious payment method
+        if tx.payment_method in self.config.get("risky_payment_methods", []):
+            risk_score += 20
+            reasons.append("Risky payment method")
+
+        is_fraud = risk_score >= self.config.get("fraud_score_threshold", 60)
+
+        return FraudResult(
+            transaction_id=tx.transaction_id,
+            is_fraud=is_fraud,
+            risk_score=risk_score,
+            reasons=reasons
+        )
+
+
+
+
+if __name__ == "__main__":
+    config = {
+        "max_amount": 50000,
+        "high_risk_countries": ["NG", "RU", "KP"],
+        "risky_payment_methods": ["crypto", "prepaid_card"],
+        "fraud_score_threshold": 60
+    }
+
+    detector = RuleBasedFraudDetector(config)
+
+    tx = Transaction(
+        transaction_id="TXN123",
+        user_id="USER9",
+        amount=75000,
+        currency="INR",
+        timestamp=datetime.datetime.utcnow(),
+        merchant="OnlineStore",
+        country="NG",
+        payment_method="prepaid_card",
+        device_id="DEV456"
+    )
+
+    result = detector.evaluate(tx)
+    print(result)
